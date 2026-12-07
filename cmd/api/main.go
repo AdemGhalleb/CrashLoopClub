@@ -1,44 +1,25 @@
 package main
 
 import (
-	"io"
+	"log"
 	"net/http"
+
+	"github.com/AdemGhalleb/ItWorksOnMyCluster/internal/database"
+	"github.com/AdemGhalleb/ItWorksOnMyCluster/internal/handler"
 )
 
 func main() {
-	http.HandleFunc("/", homeHandler)
-	http.HandleFunc("/healthz", healthzHandler)
-	http.HandleFunc("/error", errorHandler)
-
-	http.ListenAndServe(":8080", nil)
-}
-
-func homeHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
+	db, err := database.Connect()
+	if err != nil {
+		log.Fatalf("Failed to connect to the database: %v", err)
 	}
-	if r.URL.Path != "/" {
-		http.NotFound(w, r)
-		return
-	}
-	w.Write([]byte("server is running"))
-	io.WriteString(w, "This is my website!\n")
-}
+	defer db.Close()
+	h := handler.New(db)
 
-func healthzHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	w.WriteHeader(http.StatusOK)
-	io.WriteString(w, "OK")
-}
+	mux := http.NewServeMux()
+	h.RegisterRoutes(mux)
 
-func errorHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
+	if err := http.ListenAndServe(":8080", mux); err != nil {
+		log.Fatalf("Failed to start server: %v", err)
 	}
-	http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 }
