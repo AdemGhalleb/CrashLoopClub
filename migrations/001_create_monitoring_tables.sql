@@ -1,0 +1,18 @@
+
+CREATE TABLE monitoring_targets (
+    id BIGSERIAL PRIMARY KEY,
+    url VARCHAR(255) NOT NULL UNIQUE,
+    enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE check_results (
+    id BIGSERIAL PRIMARY KEY,
+    target_id BIGINT NOT NULL REFERENCES monitoring_targets(id) ON DELETE CASCADE,
+    status_code INTEGER,
+    response_time_ms BIGINT,
+    is_up BOOLEAN NOT NULL,
+    error TEXT,
+    checked_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
