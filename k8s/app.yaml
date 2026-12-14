@@ -69,8 +69,11 @@ spec:
     spec:
       containers:
         - name: worker
-          image: crashloop-worker:v1
+          image: crashloop-worker:v2
           imagePullPolicy: IfNotPresent
+          ports:
+            - name: metrics
+              containerPort: 9090
           envFrom:
             - configMapRef:
                 name: crashloop-config

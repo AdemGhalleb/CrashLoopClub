@@ -21,11 +21,23 @@ func errorResult(err error, responseTime int64) CheckResult {
 	}
 }
 
-func CheckURL(url string) CheckResult {
+func CheckURL(url string) (result CheckResult) {
 	client := http.Client{
 		Timeout: 5 * time.Second,
 	}
+
 	start := time.Now()
+
+	defer func() {
+		checkDuration.Observe(time.Since(start).Seconds())
+
+		outcome := "down"
+		if result.IsUp {
+			outcome = "up"
+		}
+
+		checksTotal.WithLabelValues(outcome).Inc()
+	}()
 	resp, err := client.Get(url)
 	responseTime := time.Since(start).Milliseconds()
 	if err != nil {

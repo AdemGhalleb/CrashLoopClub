@@ -4,12 +4,14 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 
 	"github.com/AdemGhalleb/ItWorksOnMyCluster/internal/database"
 	"github.com/AdemGhalleb/ItWorksOnMyCluster/internal/monitor"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 func main() {
@@ -24,7 +26,13 @@ func run() error {
 		return fmt.Errorf("connect to database: %w", err)
 	}
 	defer db.Close()
+	go func() {
+		log.Println("Metrics server listening on :9090")
 
+		if err := http.ListenAndServe(":9090", promhttp.Handler()); err != nil {
+			log.Printf("Metrics server error: %v", err)
+		}
+	}()
 	ctx, stop := signal.NotifyContext(
 		context.Background(),
 		os.Interrupt,
